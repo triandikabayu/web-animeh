@@ -1,0 +1,154 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-arm64-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  avatar       String?
+  createdAt    DateTime @default(now())
+
+  watchlist    Watchlist[]
+  watchHistory WatchHistory[]
+  favorites    Favorite[]
+  reviews      Review[]
+}
+
+model Anime {
+  id           Int      @id
+  idMal        Int?     @unique
+  titleRomaji  String
+  titleEnglish String?
+  titleNative  String?
+  coverImage   String
+  bannerImage  String?
+  description  String?  @db.Text
+  episodeCount Int?
+  duration     Int?
+  status       String?
+  season       String?
+  seasonYear   Int?
+  averageScore Int?
+  meanScore    Int?
+  popularity   Int?
+  genres       String[]
+  studios      String[]
+  source       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  episodes     Episode[]
+  watchlist    Watchlist[]
+  watchHistory WatchHistory[]
+  favorites    Favorite[]
+  reviews      Review[]
+
+  @@index([titleRomaji])
+  @@index([status])
+  @@index([seasonYear, season])
+  @@index([averageScore(sort: Desc)])
+}
+
+model Episode {
+  id            Int      @id @default(autoincrement())
+  animeId       Int
+  number        Int
+  title         String?
+  titleJapanese String?
+  thumbnail     String?
+  duration      Int?
+
+  anime   Anime           @relation(fields: [animeId], references: [id])
+  sources EpisodeSource[]
+
+  createdAt DateTime @default(now())
+
+  @@unique([animeId, number])
+  @@index([animeId])
+}
+
+model EpisodeSource {
+  id        String  @id @default(cuid())
+  episodeId Int
+  provider  String
+  url       String  @db.Text
+  quality   String?
+  isM3U8    Boolean @default(false)
+  language  String?
+
+  episode Episode @relation(fields: [episodeId], references: [id])
+
+  @@index([episodeId])
+}
+
+model Watchlist {
+  id        String   @id @default(cuid())
+  userId    String
+  animeId   Int
+  status    String   @default("plan_to_watch")
+  progress  Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id])
+  anime Anime @relation(fields: [animeId], references: [id])
+
+  @@unique([userId, animeId])
+  @@index([userId])
+}
+
+model WatchHistory {
+  id            String   @id @default(cuid())
+  userId        String
+  animeId       Int
+  episodeNumber Int
+  progress      Int      @default(0)
+  duration      Int?
+  completed     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id])
+  anime Anime @relation(fields: [animeId], references: [id])
+
+  @@unique([userId, animeId, episodeNumber])
+  @@index([userId])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  animeId   Int
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  anime Anime @relation(fields: [animeId], references: [id])
+
+  @@unique([userId, animeId])
+}
+
+model Review {
+  id              String   @id @default(cuid())
+  userId          String
+  animeId         Int
+  rating          Int?
+  content         String?  @db.Text
+  containsSpoiler Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id])
+  anime Anime @relation(fields: [animeId], references: [id])
+
+  @@unique([userId, animeId])
+  @@index([animeId])
+}
