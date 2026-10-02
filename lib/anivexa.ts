@@ -14,6 +14,20 @@ interface AnivexaWatchResponse {
   streams?: { url: string; quality?: string; name?: string }[];
 }
 
+// Token nexabloom/anizone = base64 "epoch|hash" — kadang anivexa meng-cache
+// URL yang tokennya sudah mati. Deteksi sebelum dipakai/di-cache.
+function anivexaTokenExpired(url: string): boolean {
+  const m = url.match(/[?&]token=([^&]+)/);
+  if (!m) return false;
+  try {
+    const head = Buffer.from(decodeURIComponent(m[1]), "base64").toString("utf8");
+    const epoch = parseInt(head.split("|")[0], 10);
+    return Number.isFinite(epoch) && epoch * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+}
+
 // Provider yang terbukti return direct HLS .m3u8 (urutan = preferensi)
 const PREFERRED_PROVIDERS = ["anizone", "aniwaves", "animegg", "mkissa"];
 
@@ -154,8 +168,10 @@ export async function anivexaSources(anilistId: number, episode: number, refresh
     const watch = (await watchRes.json()) as AnivexaWatchResponse;
     const allStreams = [...(watch.streams ?? []), ...(watch.sources ?? [])];
 
-    // Prioritaskan direct .m3u8 (master playlist)
-    const hls = allStreams.find((s) => s.url?.includes(".m3u8"));
+    // Prioritaskan direct .m3u8 yang token-nya masih hidup
+    const hls = allStreams.find(
+      (s) => s.url?.includes(".m3u8") && !anivexaTokenExpired(s.url)
+    );
     if (!hls?.url) return null;
 
     const source: VideoSource = {
@@ -165,7 +181,7 @@ export async function anivexaSources(anilistId: number, episode: number, refresh
       // Lewat proxy internal bertanda tangan: CDN punya CORS terbatas
       url: signedStreamUrl(hls.url),
     };
-    await setCache(cacheKey, source, 3600);
+    await setCache(cacheKey, source, 1800);
     return source;
   } catch (e) {
     console.warn("[anivexa] failed:", e instanceof Error ? e.message : e);

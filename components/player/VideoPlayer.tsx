@@ -373,11 +373,21 @@ export function VideoPlayer({
             const video = videoRef.current;
             if (!video) return;
             volumeRef.current = v;
-            ensureAudioGraph();
-            if (audioCtxRef.current?.state === "suspended") audioCtxRef.current.resume().catch(() => {});
-            video.volume = Math.min(1, v);
-            video.muted = v === 0;
-            if (gainRef.current) gainRef.current.gain.value = Math.max(1, v);
+            // Jalur native untuk 0–100% (selalu berfungsi).
+            // Audio graph (booster) HANYA dibuat saat benar-benar >100%.
+            if (v > 1) {
+              ensureAudioGraph();
+              if (audioCtxRef.current?.state === "suspended") {
+                audioCtxRef.current.resume().catch(() => {});
+              }
+              video.volume = 1;
+              video.muted = false;
+              if (gainRef.current) gainRef.current.gain.value = v;
+            } else {
+              video.volume = v;
+              video.muted = v === 0;
+              if (gainRef.current) gainRef.current.gain.value = 1;
+            }
           }}
           onToggleMute={() => {
             const video = videoRef.current;

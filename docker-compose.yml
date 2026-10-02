@@ -11,11 +11,8 @@ services:
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:-dev-secret-change-me}
       - NEXTAUTH_URL=${NEXTAUTH_URL:-http://localhost:3000}
       # Self-hosted extractor (opsional — fallback)
-      - CONSUMET_API_URL=${CONSUMET_API_URL:-http://consumet:3000}
       # Anivexa aggregator (Tier 1 utama — HLS langsung)
-      # Mac/Docker Desktop: anivexa jalan native di host (lihat scripts/anivexa.sh)
-      # VPS Linux: build container-nya (services/anivexa) lalu ganti ke http://anivexa:4000
-      - ANIVEXA_API_URL=${ANIVEXA_API_URL:-http://host.docker.internal:4000}
+      - ANIVEXA_API_URL=http://anivexa:4000
     depends_on:
       db:
         condition: service_healthy
@@ -23,27 +20,14 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # Tier 1: HLS extractor — menghasilkan .m3u8 langsung untuk player kustom
-  consumet:
-    image: riimuru/consumet-api:latest
-    platform: linux/amd64
-    ports:
-      - "8080:3000"
+  # Tier 1 utama: Anivexa aggregator — AniList ID → stream HLS langsung
+  anivexa:
+    build:
+      context: ./services/anivexa
+      dockerfile: Dockerfile
+    environment:
+      - PORT=4000
     restart: unless-stopped
-
-  # Tier 1 utama: Anivexa aggregator — AniList ID → stream HLS langsung (terverifikasi)
-  # CATATAN: di Mac (Docker Desktop + Rosetta) service ini hang untuk koneksi eksternal —
-  # jalankan native di host: bash scripts/anivexa.sh
-  # Di VPS Linux, uncomment blok ini dan pakai http://anivexa:4000
-  # anivexa:
-  #   build:
-  #     context: ./services/anivexa
-  #     dockerfile: Dockerfile
-  #   ports:
-  #     - "4000:4000"
-  #   environment:
-  #     - PORT=4000
-  #   restart: unless-stopped
 
   db:
     image: postgres:16-alpine
@@ -88,6 +72,18 @@ services:
     depends_on:
       - app
     restart: unless-stopped
+
+  # Cloudflare Tunnel — expose app ke internet tanpa buka port
+  # PENTING: TUNNEL_TOKEN adalah secret — jangan push ke GitHub publik!
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflare-tunnel
+    restart: always
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    depends_on:
+      - app
 
 volumes:
   postgres_data:

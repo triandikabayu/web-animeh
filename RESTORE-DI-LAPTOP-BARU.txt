@@ -1,0 +1,22 @@
+== CARA RUN DI LAPTOP BARU ==
+Syarat: hanya Docker Desktop. Tidak perlu Node/pnpm/script apa pun.
+
+1. Extract zip ini
+2. docker compose up -d --build
+   (build pertama 5–15 menit — mengunduh image & dependencies)
+3. Restore database (opsional — untuk user/watchlist yang sudah ada):
+   docker compose exec -T db psql -U postgres -d anistream < database-dump.sql
+4. Buka http://localhost  (atau http://localhost:3000)
+
+Semua service (app, db, redis, nginx, anivexa, tunnel*) otomatis jalan dari compose.
+* tunnel Cloudflare butuh TUNNEL_TOKEN valid di file .env
+
+== DEVELOPMENT (opsional) ==
+Install Node 20+ & pnpm, lalu:
+  pnpm install && pnpm dev
+
+== CATATAN ==
+- database-dump.sql tidak direstore → DB mulai kosong (registrasi ulang)
+- Server stream bernama samaran (Sakura/Momiji/Kaede) — sumber asli tidak terekspos
+- Jika server stream error untuk satu anime: tunggu beberapa menit (token CDN
+  diperbarui otomatis) atau refresh halaman
