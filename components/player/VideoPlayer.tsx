@@ -49,6 +49,7 @@ export function VideoPlayer({
   const [speed, setSpeed] = useState(1);
   const [subIndex, setSubIndex] = useState(-1);
   const [brightness, setBrightness] = useState(1);
+  const [volumeBoost, setVolumeBoost] = useState(1);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const gainRef = useRef<GainNode | null>(null);
   const volumeRef = useRef(1);
@@ -161,6 +162,17 @@ export function VideoPlayer({
     } catch {}
   }, [videoRef]);
 
+  const applyVolume = useCallback(
+    (video: HTMLVideoElement, slider: number, boost: number) => {
+      video.volume = Math.min(1, slider);
+      video.muted = slider === 0;
+      if (gainRef.current) {
+        gainRef.current.gain.value = boost > 1 && slider > 0 ? boost : 1;
+      }
+    },
+    []
+  );
+
   // Keyboard shortcuts: Space, ←/→, ↑/↓, F, M
   useEffect(() => {
     if (isEmbed) return;
@@ -222,6 +234,8 @@ export function VideoPlayer({
       setMuted(video.muted);
       setVolume(volumeRef.current);
     };
+    // Grafik audio dibuat saat play pertama — gesture pengguna yang jelas
+    video.addEventListener("playing", ensureAudioGraph, { once: true });
     const onFs = () => setFullscreen(!!document.fullscreenElement);
     video.addEventListener("play", sync);
     video.addEventListener("pause", sync);
@@ -231,6 +245,7 @@ export function VideoPlayer({
       video.removeEventListener("play", sync);
       video.removeEventListener("pause", sync);
       video.removeEventListener("volumechange", onVol);
+      video.removeEventListener("playing", ensureAudioGraph);
       document.removeEventListener("fullscreenchange", onFs);
     };
   }, [videoRef, isEmbed]);
@@ -373,21 +388,7 @@ export function VideoPlayer({
             const video = videoRef.current;
             if (!video) return;
             volumeRef.current = v;
-            // Jalur native untuk 0–100% (selalu berfungsi).
-            // Audio graph (booster) HANYA dibuat saat benar-benar >100%.
-            if (v > 1) {
-              ensureAudioGraph();
-              if (audioCtxRef.current?.state === "suspended") {
-                audioCtxRef.current.resume().catch(() => {});
-              }
-              video.volume = 1;
-              video.muted = false;
-              if (gainRef.current) gainRef.current.gain.value = v;
-            } else {
-              video.volume = v;
-              video.muted = v === 0;
-              if (gainRef.current) gainRef.current.gain.value = 1;
-            }
+            applyVolume(video, v, volumeBoost);
           }}
           onToggleMute={() => {
             const video = videoRef.current;
@@ -396,6 +397,8 @@ export function VideoPlayer({
           onSpeedChange={changeSpeed}
           brightness={brightness}
           onBrightnessChange={setBrightness}
+          volumeBoost={volumeBoost}
+          onVolumeBoostChange={setVolumeBoost}
           subtitlesMenu={
             <SubtitleSelector tracks={subtitleTracks} activeIndex={subIndex} onSelect={selectSubtitle} />
           }

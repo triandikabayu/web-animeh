@@ -47,13 +47,24 @@ export async function resolveSources(
     }
   };
 
-  const hianime = await safe(hianimeSources(title || "", episode, refresh));
+  // Paralel + deadline 25s: provider lambat ditinggalkan (bisa muncul di refresh
+  // berikutnya dari cache-nya sendiri), yang cepat langsung tayang
+  const [hianime, hls, animex] = await Promise.all([
+    safe(Promise.race([
+      hianimeSources(title || "", episode, refresh),
+      new Promise<null>((res) => setTimeout(() => res(null), 25000)),
+    ])),
+    safe(Promise.race([
+      anivexaSources(anilistId, episode, refresh),
+      new Promise<null>((res) => setTimeout(() => res(null), 25000)),
+    ])),
+    safe(Promise.race([
+      animexSources(anilistId, title || "", episode),
+      new Promise<null>((res) => setTimeout(() => res(null), 25000)),
+    ])),
+  ]);
   if (hianime) sources.push(hianime);
-
-  const hls = await safe(anivexaSources(anilistId, episode, refresh));
   if (hls) sources.push(hls);
-
-  const animex = await safe(animexSources(anilistId, title || "", episode));
   if (animex) sources.push(animex);
 
   // Nama samaran: sembunyikan origin provider dari user

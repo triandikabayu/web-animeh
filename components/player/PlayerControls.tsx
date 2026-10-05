@@ -41,6 +41,8 @@ export function PlayerControls({
   onSpeedChange,
   brightness = 1,
   onBrightnessChange,
+  volumeBoost = 1,
+  onVolumeBoostChange,
   extraMenu,
   subtitlesMenu,
 }: {
@@ -57,6 +59,8 @@ export function PlayerControls({
   onSpeedChange: (v: number) => void;
   brightness?: number;
   onBrightnessChange?: (v: number) => void;
+  volumeBoost?: number;
+  onVolumeBoostChange?: (v: number) => void;
   extraMenu?: React.ReactNode;
   subtitlesMenu?: React.ReactNode;
 }) {
@@ -163,19 +167,16 @@ export function PlayerControls({
             <input
               type="range"
               min={0}
-              max={3}
+              max={1}
               step={0.05}
               value={state.muted ? 0 : state.volume}
               onChange={(e) => onVolumeChange(Number(e.target.value))}
-              className={cn(
-                "player-range w-0 opacity-0 transition-all duration-200 group-hover:w-24 group-hover:opacity-100",
-                state.volume > 1 && "accent-yellow-400"
-              )}
+              className="player-range w-28"
               aria-label="Volume"
             />
-            {state.volume > 1 && (
-              <span className="text-[10px] font-bold text-yellow-400">⚡{Math.round(state.volume * 100)}%</span>
-            )}
+            <span className="w-9 shrink-0 text-[10px] font-bold tabular-nums text-white/60">
+              {Math.round((state.muted ? 0 : state.volume) * 100)}%
+            </span>
           </div>
 
           <span className="text-xs tabular-nums text-white/80">
@@ -244,7 +245,32 @@ export function PlayerControls({
                       )}
                     </div>
                   </div>
-                  {/* Speed */}
+                  {/* Volume Boost */}
+                  {onVolumeBoostChange && (
+                    <div className="border-b border-white/10 p-2">
+                      <div className="mb-1 flex items-center justify-between">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-white/50">Volume Boost</p>
+                        {volumeBoost > 1 && (
+                          <span className="text-[10px] font-bold text-yellow-400">⚡{volumeBoost}x</span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {[1, 2, 3].map((b) => (
+                          <button
+                            key={b}
+                            onClick={() => onVolumeBoostChange(b)}
+                            className={cn(
+                              "rounded px-2 py-1 text-xs",
+                              volumeBoost === b ? "bg-white text-black font-bold" : "bg-white/10 hover:bg-white/20"
+                            )}
+                          >
+                            {b}x
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+{/* Speed */}
                   <div className="p-2">
                     <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-white/50">
                       <Gauge className="h-3 w-3" /> Speed

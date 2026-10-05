@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Play, Info } from "lucide-react";
 import {
   getTrendingAnime,
@@ -64,12 +65,21 @@ export default async function HomePage() {
       {/* ===== HERO: 100svh full-bleed ===== */}
       {hero && (
         <section className="relative h-[100svh] min-h-[660px] overflow-hidden bg-black lg:min-h-[760px]">
-          {hero.bannerImage && (
-            <div
-              className="absolute inset-0 bg-cover bg-center scale-105"
-              style={{ backgroundImage: `url(${hero.bannerImage})` }}
-            />
-          )}
+          {(() => {
+            const art = hero.bannerImage || hero.coverImage.extraLarge || hero.coverImage.large;
+            return art ? (
+              <Image
+                src={art}
+                alt=""
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover object-[50%_22%] scale-105"
+              />
+            ) : (
+              <div className="absolute inset-0 bg-surface" />
+            );
+          })()}
           {/* Scrim gelap dekat teks + tepi memudar ke warna tema */}
           <div className="absolute inset-0 bg-gradient-to-t from-bg via-black/40 to-black/30" />
           <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/25 to-transparent" />
