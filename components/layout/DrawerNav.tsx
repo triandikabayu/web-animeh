@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession, signOut } from "next-auth/react";
 import {
   Home,
   Flame,
@@ -12,9 +13,11 @@ import {
   Dices,
   Heart,
   X,
+  User,
+  LogIn,
+  LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Logo } from "./Logo";
 import { useWatchlist } from "@/hooks/useWatchlist";
 
 const NAV_ITEMS = [
@@ -30,6 +33,7 @@ const NAV_ITEMS = [
 export function DrawerNav({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
   const { items } = useWatchlist();
+  const { status } = useSession();
 
   return (
     <>
@@ -97,6 +101,38 @@ export function DrawerNav({ open, onClose }: { open: boolean; onClose: () => voi
             </span>
             My List
           </Link>
+
+          {/* Auth — tampil di drawer (untuk mobile) */}
+          <div className="mt-4 border-t border-white/10 pt-3">
+            {status === "authenticated" ? (
+              <>
+                <Link
+                  href="/profile"
+                  onClick={onClose}
+                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-fg-muted hover:bg-card-hover hover:text-fg"
+                >
+                  <User className="h-5 w-5" /> Profile
+                </Link>
+                <button
+                  onClick={() => {
+                    onClose();
+                    signOut({ callbackUrl: "/" });
+                  }}
+                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-red-400 hover:bg-card-hover"
+                >
+                  <LogOut className="h-5 w-5" /> Sign out
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                onClick={onClose}
+                className="flex items-center gap-3 rounded-lg bg-accent px-3 py-2.5 text-sm font-bold text-white hover:bg-accent-hover"
+              >
+                <LogIn className="h-5 w-5" /> Sign in
+              </Link>
+            )}
+          </div>
         </nav>
 
         <p className="px-4 pb-4 text-[10px] text-fg-muted/50">
@@ -106,3 +142,5 @@ export function DrawerNav({ open, onClose }: { open: boolean; onClose: () => voi
     </>
   );
 }
+
+import { Logo } from "./Logo";

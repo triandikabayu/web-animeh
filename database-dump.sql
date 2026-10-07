@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict eYW2LbNACKFQfpg1lWBQlYro9nezFol98xxfntcP2hJSdbOmG3JCHvahoWdrMlY
+\restrict P9KIi2PcIIHGgWf1fbouWARpboScssePtxoQhhllnkymMCOcfEJdgGxxhEmMvuU
 
 -- Dumped from database version 16.15
 -- Dumped by pg_dump version 16.15
@@ -206,6 +206,8 @@ ALTER TABLE ONLY public."Episode" ALTER COLUMN id SET DEFAULT nextval('public."E
 --
 
 COPY public."Anime" (id, "idMal", "titleRomaji", "titleEnglish", "titleNative", "coverImage", "bannerImage", description, "episodeCount", duration, status, season, "seasonYear", "averageScore", "meanScore", popularity, genres, studios, source, "createdAt", "updatedAt") FROM stdin;
+142481	\N	Yowamushi Pedal Limit Break	\N	\N	https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx142481-eWLX6PtcvlYl.jpg	\N	\N	\N	\N	FINISHED	\N	2022	\N	\N	\N	{}	\N	\N	2026-10-02 17:04:05.022	2026-10-02 17:04:05.022
+99476	\N	Yowamushi Pedal Glory Line	\N	\N	https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx99476-iKxjBWYZmDYl.jpg	\N	\N	\N	\N	RELEASING	\N	\N	\N	\N	\N	\N	\N	\N	2026-10-02 17:04:57.714	2026-10-02 17:05:57.716
 \.
 
 
@@ -248,6 +250,7 @@ COPY public."Review" (id, "userId", "animeId", rating, content, "containsSpoiler
 COPY public."User" (id, email, name, "passwordHash", avatar, "createdAt") FROM stdin;
 cmujydwkz0000orwaneghn5fh	x1@t.co	t	$2b$10$abcdefghijklmnopqrstuv	\N	2026-09-27 15:08:13.236
 cmujyfyje0001orwarywd7u6f	uat1790521788@test.com	UAT	$2b$10$F8M0ovIeoR3KznLYJMZAWO9QrgPx7G6uMpVy4Vb0BYPj3mhWlELZ6	\N	2026-09-27 15:09:49.082
+cmur7picn00009miyhqee2eka	gusti6877@gmail.com	PetaniSemangka	$2b$10$BvY5eDYLpM72cvYmvfEoX.Hrlp/0FGoUn6Ehh2sIe5pJid.xAgXDK	\N	2026-10-02 17:03:34.439
 \.
 
 
@@ -256,6 +259,7 @@ cmujyfyje0001orwarywd7u6f	uat1790521788@test.com	UAT	$2b$10$F8M0ovIeoR3KznLYJMZA
 --
 
 COPY public."WatchHistory" (id, "userId", "animeId", "episodeNumber", progress, duration, completed, "createdAt", "updatedAt") FROM stdin;
+cmur7raly00059miy2ueguhy9	cmur7picn00009miyhqee2eka	99476	25	28	1415	f	2026-10-02 17:04:57.714	2026-10-02 17:05:57.716
 \.
 
 
@@ -264,6 +268,7 @@ COPY public."WatchHistory" (id, "userId", "animeId", "episodeNumber", progress, 
 --
 
 COPY public."Watchlist" (id, "userId", "animeId", status, progress, "createdAt", "updatedAt") FROM stdin;
+cmur7q5yd00039miy4l08t0ah	cmur7picn00009miyhqee2eka	142481	plan_to_watch	\N	2026-10-02 17:04:05.03	2026-10-02 17:04:05.03
 \.
 
 
@@ -534,5 +539,5 @@ ALTER TABLE ONLY public."Watchlist"
 -- PostgreSQL database dump complete
 --
 
-\unrestrict eYW2LbNACKFQfpg1lWBQlYro9nezFol98xxfntcP2hJSdbOmG3JCHvahoWdrMlY
+\unrestrict P9KIi2PcIIHGgWf1fbouWARpboScssePtxoQhhllnkymMCOcfEJdgGxxhEmMvuU
 

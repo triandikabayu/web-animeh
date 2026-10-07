@@ -16,7 +16,7 @@ interface Suggestion {
   seasonYear: number | null;
 }
 
-export function SearchBar({ className = "" }: { className?: string }) {
+export function SearchBar({ className = "", autoFocus = false }: { className?: string; autoFocus?: boolean }) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
@@ -88,6 +88,7 @@ export function SearchBar({ className = "" }: { className?: string }) {
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
         <input
           value={query}
+          autoFocus={autoFocus}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setOpen(true)}
           placeholder="Search anime..."

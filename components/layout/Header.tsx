@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 import { Bookmark, LogOut, User, Menu } from "lucide-react";
@@ -8,16 +10,24 @@ import { SearchBar } from "./SearchBar";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { APP_NAME } from "@/lib/constants";
 import { Logo } from "./Logo";
+import { cn } from "@/lib/utils";
 
 export function Header({ onMenu }: { onMenu: () => void }) {
   const { data: session, status } = useSession();
   const { items } = useWatchlist();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const pathname = usePathname();
+
+  // Tutup overlay search saat pindah halaman
+  useEffect(() => {
+    setSearchOpen(false);
+  }, [pathname]);
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 h-[70px] bg-bg/70 backdrop-blur-md">
-      <div className="mx-auto flex h-full max-w-[1920px] items-center gap-3 px-3 sm:px-5">
-        {/* Burger — buka drawer */}
+      <div className="relative mx-auto flex h-full max-w-[1920px] items-center gap-3 px-3 sm:px-5">
+        {/* Burger */}
         <button
           onClick={onMenu}
           aria-label="Open menu"
@@ -26,18 +36,31 @@ export function Header({ onMenu }: { onMenu: () => void }) {
           <Menu className="h-5 w-5" />
         </button>
 
-        <Link href="/" aria-label={APP_NAME} className="hidden text-accent sm:block">
+        {/* Logo — center di mobile, normal di sm+ */}
+        <Link
+          href="/"
+          aria-label={APP_NAME}
+          className="text-accent absolute left-1/2 -translate-x-1/2 sm:static sm:translate-x-0"
+        >
           <Logo className="h-9 w-9" />
         </Link>
 
-        {/* Search pill di tengah */}
-        <div className="mx-auto w-full max-w-xl lg:max-w-2xl">
+        {/* Search — tablet ke atas */}
+        <div className="mx-auto hidden w-full max-w-xl sm:block lg:max-w-2xl">
           <SearchBar />
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className={cn("flex items-center gap-1.5", "sm:ml-0")}>
+          <button
+            onClick={() => setSearchOpen((o) => !o)}
+            aria-label="Search"
+            className="rounded-lg p-2 text-fg-muted hover:bg-card-hover hover:text-fg sm:hidden"
+          >
+            <Search className="h-5 w-5" />
+          </button>
+          {/* Auth — hanya tablet ke atas; mobile lewat drawer */}
           {status === "authenticated" && session?.user ? (
-            <div className="relative">
+            <div className="relative hidden sm:block">
               <button
                 onClick={() => setMenuOpen((o) => !o)}
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/80 text-sm font-bold text-white"
@@ -80,13 +103,20 @@ export function Header({ onMenu }: { onMenu: () => void }) {
           ) : (
             <Link
               href="/login"
-              className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white hover:bg-accent-hover"
+              className="hidden rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white hover:bg-accent-hover sm:inline-flex"
             >
               Sign in
             </Link>
           )}
         </div>
       </div>
+
+      {/* Search overlay mobile */}
+      {searchOpen && (
+        <div className="absolute inset-x-0 top-[70px] border-b border-[var(--color-border)] bg-bg/95 px-3 py-2.5 backdrop-blur-md sm:hidden">
+          <SearchBar autoFocus />
+        </div>
+      )}
     </header>
   );
 }
