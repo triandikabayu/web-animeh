@@ -21,6 +21,7 @@ export function VideoPlayer({
   hasNext,
   autoplayNext,
   onSwitchEpisode,
+  onStreamError,
   sourceIndex,
 }: {
   sources: VideoSource[];
@@ -31,6 +32,7 @@ export function VideoPlayer({
   hasNext: boolean;
   autoplayNext: boolean;
   onSwitchEpisode?: (ep: number) => void;
+  onStreamError?: () => void;
   sourceIndex: number;
   onSourceIndexChange?: (i: number) => void;
 }) {
@@ -51,12 +53,17 @@ export function VideoPlayer({
   const [brightness, setBrightness] = useState(1);
   const [volumeBoost, setVolumeBoost] = useState(1);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const streamErrorNotified = useRef(false);
   const gainRef = useRef<GainNode | null>(null);
   const volumeRef = useRef(1);
 
   const source = sources[sourceIndex];
   const isEmbed = source?.type === "embed";
-  const { videoRef, loadSource, levels, currentLevel, setLevel, error } = useHlsEngine();
+  const { videoRef, loadSource, levels, currentLevel, setLevel, error } = useHlsEngine(() => {
+    // Stream fatal → beri tahu parent agar auto-refresh sumber
+    streamErrorNotified.current = true;
+    onStreamError?.();
+  });
 
   // Save progress (15s auto-save + on unmount)
   const saveProgress = useCallback(

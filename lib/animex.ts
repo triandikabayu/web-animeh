@@ -4,6 +4,7 @@ import { getCache, setCache } from "./redis";
 // IPv6 NAT64 di container/VPN sering unreachable — paksa IPv4
 if (typeof dns.setDefaultResultOrder === "function") dns.setDefaultResultOrder("ipv4first");
 import { signedStreamUrl } from "./stream-sign";
+import { anivexaTokenExpired } from "./anivexa";
 import type { VideoSource } from "./video-providers";
 
 // Port dari pola animex.one: AniList ID → internal slug (dari __data.json
@@ -106,7 +107,8 @@ export async function animexSources(
     const m3u8 =
       (await resolveAnimexStream(slug, episode, "sub")) ??
       (await resolveAnimexStream(slug, episode, "dub"));
-    if (!m3u8) return null;
+    // Token kadaluarsa = URL mati saat diputar → anggap gagal
+    if (!m3u8 || anivexaTokenExpired(m3u8)) return null;
 
     const source: VideoSource = {
       id: "animex-hls",
@@ -114,7 +116,7 @@ export async function animexSources(
       type: "hls",
       url: signedStreamUrl(m3u8),
     };
-    await setCache(cacheKey, source, 3600);
+    await setCache(cacheKey, source, 300);
     return source;
   } catch {
     return null;

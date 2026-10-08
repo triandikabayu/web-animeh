@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type Hls from "hls.js";
 
-export function useHlsEngine() {
+export function useHlsEngine(onFatalError?: () => void) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const [levels, setLevels] = useState<{ index: number; label: string }[]>([]);
@@ -48,7 +48,10 @@ export function useHlsEngine() {
       setCurrentLevel(hls.autoLevelEnabled ? -1 : data.level);
     });
     hls.on(HlsCtor.Events.ERROR, (_e, data) => {
-      if (data.fatal) setError("Stream unavailable — try another server");
+      if (data.fatal) {
+        setError("Stream unavailable — try another server");
+        onFatalError?.();
+      }
     });
   };
 

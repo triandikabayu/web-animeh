@@ -16,7 +16,7 @@ interface AnivexaWatchResponse {
 
 // Token nexabloom/anizone = base64 "epoch|hash" — kadang anivexa meng-cache
 // URL yang tokennya sudah mati. Deteksi sebelum dipakai/di-cache.
-function anivexaTokenExpired(url: string): boolean {
+export function anivexaTokenExpired(url: string): boolean {
   const m = url.match(/[?&]token=([^&]+)/);
   if (!m) return false;
   try {
@@ -181,7 +181,7 @@ export async function anivexaSources(anilistId: number, episode: number, refresh
       // Lewat proxy internal bertanda tangan: CDN punya CORS terbatas
       url: signedStreamUrl(hls.url),
     };
-    await setCache(cacheKey, source, 1800);
+    await setCache(cacheKey, source, 600);
     return source;
   } catch (e) {
     console.warn("[anivexa] failed:", e instanceof Error ? e.message : e);
