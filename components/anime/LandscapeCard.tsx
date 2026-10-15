@@ -24,7 +24,7 @@ export function LandscapeCard({
 
   return (
     <Link href={`/anime/${anime.id}`} className={cn("group block", className)}>
-      <div className="relative aspect-[16/9] overflow-hidden rounded-lg border border-[var(--color-border)] bg-card shadow-[0_16px_44px_rgba(0,0,0,.16)] transition-[border-color,background-color,box-shadow] duration-300 group-hover:border-[var(--color-border-hover)]">
+      <div className="relative aspect-[16/9] overflow-hidden rounded-lg border border-[var(--color-border)] bg-card shadow-[0_16px_44px_rgba(0,0,0,.16)] group-hover:shadow-[0_16px_44px_rgba(225,29,72,.18)] transition-[border-color,background-color,box-shadow] duration-300 group-hover:border-[var(--color-border-hover)]">
         {art ? (
           <Image
             src={art}

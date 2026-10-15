@@ -83,7 +83,7 @@ export function ContinueWatchingRail() {
   return (
     <section className="space-y-3">
       <h2 className="px-1 font-display text-lg font-bold md:text-xl">Continue Watching</h2>
-      <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+      <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-1">
         {entries.map((e) => (
           <div key={`${e.animeId}-${e.episodeNumber}`} className="group relative w-44 shrink-0 sm:w-48">
             <Link href={`/anime/${e.animeId}/watch/${e.episodeNumber}`} className="block">

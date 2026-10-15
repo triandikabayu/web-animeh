@@ -23,18 +23,16 @@ export interface VideoSource {
  * Tier 1: Hianime (port ani-cli) + Anivexa — direct HLS .m3u8 via proxy
  * Tier 2: tidak ada — hanya HLS langsung
  */
-export async function resolveSources(
+// In-flight guard: hindari revalidasi ganda untuk kunci yang sama
+const revalidating = new Set<string>();
+
+async function resolveAll(
   anilistId: number,
   episode: number,
-  title?: string,
-  refresh = false
+  title: string | undefined,
+  refresh: boolean,
+  cacheKey: string
 ): Promise<VideoSource[]> {
-  const cacheKey = `sources:${anilistId}:${episode}`;
-  if (!refresh) {
-    const cached = await getCache<VideoSource[]>(cacheKey);
-    if (cached && cached.length > 0) return cached;
-  }
-
   const sources: VideoSource[] = [];
 
   // Hanya HLS langsung — satu provider gagal tidak menjatuhkan yang lain
@@ -47,7 +45,7 @@ export async function resolveSources(
     }
   };
 
-  // Paralel + deadline 25s: provider lambat ditinggalkan (bisa muncul di refresh
+  // Paralel + deadline 25s: provider lambat ditinggalkan (muncul di refresh
   // berikutnya dari cache-nya sendiri), yang cepat langsung tayang
   const [hianime, hls, animex] = await Promise.all([
     safe(Promise.race([
@@ -74,7 +72,41 @@ export async function resolveSources(
   });
 
   if (sources.length > 0) {
-    await setCache(cacheKey, sources, 7200); // 2 hr
+    await setCache(cacheKey, sources, 7200); // fresh: 2 hr
+    await setCache(`${cacheKey}:stale`, sources, 6 * 3600); // stale: 6 hr (SWR)
   }
   return sources;
+}
+
+/**
+ * Stale-While-Revalidate:
+ * - cache fresh → langsung
+ * - fresh expired tapi ada salinan stale → sajikan stale INSTAN + refresh di background
+ * - refresh=1 → fetch penuh, skip semua cache
+ */
+export async function resolveSources(
+  anilistId: number,
+  episode: number,
+  title?: string,
+  refresh = false
+): Promise<VideoSource[]> {
+  const cacheKey = `sources:${anilistId}:${episode}`;
+
+  if (!refresh) {
+    const fresh = await getCache<VideoSource[]>(cacheKey);
+    if (fresh && fresh.length > 0) return fresh;
+
+    const stale = await getCache<VideoSource[]>(`${cacheKey}:stale`);
+    if (stale && stale.length > 0) {
+      if (!revalidating.has(cacheKey)) {
+        revalidating.add(cacheKey);
+        void resolveAll(anilistId, episode, title, false, cacheKey).finally(() =>
+          revalidating.delete(cacheKey)
+        );
+      }
+      return stale;
+    }
+  }
+
+  return resolveAll(anilistId, episode, title, refresh, cacheKey);
 }

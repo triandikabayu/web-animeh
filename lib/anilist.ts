@@ -80,11 +80,14 @@ query ($id: Int) {
 const SCHEDULE_QUERY = `
 query ($start: Int, $end: Int) {
   Page(perPage: 50) {
-    media(airing_at_greater: $start, airing_at_lesser: $end, sort: TIME_DESC, type: ANIME) {
-      id
-      title { romaji english }
-      coverImage { large }
-      nextAiringEpisode { airingAt episode }
+    airingSchedules(airingAt_greater: $start, airingAt_lesser: $end) {
+      airingAt
+      episode
+      media {
+        id
+        title { romaji english }
+        coverImage { large }
+      }
     }
   }
 }`;
@@ -254,13 +257,32 @@ export async function getUpcomingAnime(page = 1, perPage = 20): Promise<AniListM
 export async function getAiringSchedule(): Promise<AniListMedia[]> {
   const now = Math.floor(Date.now() / 1000);
   const weekEnd = now + 7 * 86400;
-  const data = await anilistRequest<{ Page: { media: AniListMedia[] } }>(
-    SCHEDULE_QUERY,
-    { start: now, end: weekEnd },
-    `schedule:${Math.floor(now / 3600)}`, // bucket per hour
-    TTL.schedule
-  );
-  return data?.Page.media ?? [];
+  const data = await anilistRequest<{
+    Page: {
+      airingSchedules: {
+        airingAt: number;
+        episode: number;
+        media: { id: number; title: AniListMedia["title"]; coverImage: { large: string | null } };
+      }[];
+    };
+  }>(SCHEDULE_QUERY, { start: now, end: weekEnd }, `schedule:${Math.floor(now / 3600)}`, TTL.schedule);
+
+  const schedules = data?.Page.airingSchedules ?? [];
+  // Dedupe per anime (ambil penayangan terdekat)
+  const seen = new Set<number>();
+  const out: AniListMedia[] = [];
+  for (const s of schedules) {
+    if (!s.media || seen.has(s.media.id)) continue;
+    seen.add(s.media.id);
+    out.push({
+      id: s.media.id,
+      title: s.media.title,
+      coverImage: { large: s.media.coverImage?.large ?? null },
+      nextAiringEpisode: { airingAt: s.airingAt, episode: s.episode },
+      status: "RELEASING",
+    } as AniListMedia);
+  }
+  return out;
 }
 
 export function getCurrentSeason(date = new Date()): { season: string; year: number } {
