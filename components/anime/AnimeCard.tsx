@@ -81,7 +81,7 @@ export function AnimeCard({
       </button>
 
       <Link href={`/anime/${anime.id}`} className="mt-2 block">
-        <h3 className="line-clamp-2 text-sm font-medium leading-snug hover:text-accent">
+        <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-snug hover:text-accent">
           {title || "Unknown Title"}
         </h3>
         <div className="mt-1 flex items-center gap-2 text-xs text-fg-muted">

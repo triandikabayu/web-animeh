@@ -104,10 +104,9 @@ export default async function HomePage() {
 
         {top.length > 0 && (
           <PosterRail title="Top Anime" href="/top">
-            {top.map((a, i) => (
+            {top.map((a) => (
               <div key={a.id} className={CARD_W}>
                 <AnimeCard anime={a} className="w-full" />
-                <p className="pt-1 text-center text-[11px] font-bold text-fg-muted">#{i + 1}</p>
               </div>
             ))}
           </PosterRail>
