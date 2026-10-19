@@ -122,12 +122,12 @@ export function WatchClient({
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="min-w-0 flex-1">
           {sources === null ? (
-            <div className="flex aspect-video w-full items-center justify-center rounded-xl bg-black">
-              <div className="text-center">
-                <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-                <p className="mt-3 text-sm text-fg-muted">Finding the best source…</p>
-                <p className="mt-1 text-xs text-fg-muted/50">First load may take 30–60 seconds</p>
-              </div>
+            <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl bg-black">
+              {/* GIF loading — file: public/loading.gif (ganti sesuai keinginan) */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/loading.gif" alt="" className="w-40" />
+              <p className="text-sm text-fg-muted">Finding the best source…</p>
+              <p className="text-xs text-fg-muted/50">First load may take 30–60 seconds</p>
             </div>
           ) : (
             <VideoPlayer
