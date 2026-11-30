@@ -11,10 +11,13 @@ import { AnimeCard } from "@/components/anime/AnimeCard";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { ContinueWatchingRail } from "@/components/anime/ContinueWatchingRail";
 import { AiringCountdown } from "@/components/anime/AiringCountdown";
+import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 
 export const revalidate = 900;
 
-/* Section ala animex: judul polos + rail poster portrait */
+const CARD_W = "w-[140px] shrink-0 sm:w-[150px]";
+
+/* Section ala animex: judul + rail poster portrait, reveal on-scroll */
 function PosterRail({
   title,
   href,
@@ -26,7 +29,7 @@ function PosterRail({
 }) {
   return (
     <section className="flex flex-col gap-4 overflow-hidden">
-      <div className="flex items-center justify-between gap-4 px-4 pb-1 sm:px-7 lg:px-[clamp(36px,2.4vw,64px)]">
+      <div className="flex items-center justify-between gap-4 px-5 pb-1 sm:px-8 lg:px-[clamp(48px,3.2vw,88px)]">
         <h2 className="text-base font-bold tracking-tight text-fg sm:text-lg">{title}</h2>
         {href && (
           <Link href={href} className="shrink-0 text-xs text-fg-muted hover:text-accent">
@@ -34,14 +37,21 @@ function PosterRail({
           </Link>
         )}
       </div>
-      <div className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:px-7 lg:px-[clamp(36px,2.4vw,64px)]">
+      <RevealStagger className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 sm:px-8 lg:px-[clamp(48px,3.2vw,88px)]">
         {children}
-      </div>
+      </RevealStagger>
     </section>
   );
 }
 
-const CARD_W = "w-[140px] shrink-0 sm:w-[150px]";
+/* Item kartu dengan stagger reveal */
+function RailItem({ children }: { children: React.ReactNode }) {
+  return (
+    <RevealItem className={CARD_W}>
+      {children}
+    </RevealItem>
+  );
+}
 
 export default async function HomePage() {
   const [trending, airing, seasonal, top, upcoming] = await Promise.all([
@@ -55,20 +65,22 @@ export default async function HomePage() {
   const { season, year } = getCurrentSeason();
 
   return (
-    <div className="bg-black pb-28">
+    <div className="bg-bg pb-28">
       {/* Hero carousel 100svh ala animex */}
       <HeroCarousel slides={trending.slice(0, 5)} />
 
       {/* Konten overlap ke hero */}
-      <div className="relative z-20 -mt-20 space-y-10 pb-28 sm:-mt-[4.5rem] lg:-mt-24">
-        <div className="px-4 sm:px-7 lg:px-[clamp(36px,2.4vw,64px)]">
+      <div className="relative z-20 -mt-20 space-y-14 pb-28 sm:-mt-[4.5rem] lg:-mt-24">
+        <Reveal className="px-5 sm:px-8 lg:px-[clamp(48px,3.2vw,88px)]">
           <ContinueWatchingRail />
-        </div>
+        </Reveal>
 
         {trending.length > 1 && (
           <PosterRail title="Trending Now" href="/trending">
             {trending.slice(1).map((a) => (
-              <AnimeCard key={a.id} anime={a} className={CARD_W} />
+              <RevealItem key={a.id} className={CARD_W}>
+                <AnimeCard anime={a} className="w-full" />
+              </RevealItem>
             ))}
           </PosterRail>
         )}
@@ -76,7 +88,7 @@ export default async function HomePage() {
         {airing.length > 0 && (
           <PosterRail title="Currently Airing" href="/schedule">
             {airing.map((a) => (
-              <div key={a.id} className={CARD_W}>
+              <RailItem key={a.id}>
                 <AnimeCard anime={a} className="w-full" />
                 {a.nextAiringEpisode && (
                   <div className="pt-1.5">
@@ -86,7 +98,7 @@ export default async function HomePage() {
                     />
                   </div>
                 )}
-              </div>
+              </RailItem>
             ))}
           </PosterRail>
         )}
@@ -97,7 +109,9 @@ export default async function HomePage() {
             href={`/season/${year}/${season.toLowerCase()}`}
           >
             {seasonal!.media.map((a) => (
-              <AnimeCard key={a.id} anime={a} className={CARD_W} />
+              <RevealItem key={a.id} className={CARD_W}>
+                <AnimeCard anime={a} className="w-full" />
+              </RevealItem>
             ))}
           </PosterRail>
         )}
@@ -105,9 +119,9 @@ export default async function HomePage() {
         {top.length > 0 && (
           <PosterRail title="Top Anime" href="/top">
             {top.map((a) => (
-              <div key={a.id} className={CARD_W}>
+              <RevealItem key={a.id} className={CARD_W}>
                 <AnimeCard anime={a} className="w-full" />
-              </div>
+              </RevealItem>
             ))}
           </PosterRail>
         )}
@@ -115,7 +129,9 @@ export default async function HomePage() {
         {upcoming.length > 0 && (
           <PosterRail title="Coming Soon" href="/upcoming">
             {upcoming.map((a) => (
-              <AnimeCard key={a.id} anime={a} className={CARD_W} />
+              <RevealItem key={a.id} className={CARD_W}>
+                <AnimeCard anime={a} className="w-full" />
+              </RevealItem>
             ))}
           </PosterRail>
         )}

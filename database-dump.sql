@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict aQhdqHEJqa0bumw9cIkxxF59jeRTMpXSmumaPjl1qbUm0YvuWTjWOlxq22Q0EQ8
+\restrict ScMBR8fYIBha141SZxAlUXBf5x6x1wO5mfBRvZfhYMnPdHMvzOAAqULO2iBZVNP
 
 -- Dumped from database version 16.15
 -- Dumped by pg_dump version 16.15
@@ -539,5 +539,5 @@ ALTER TABLE ONLY public."Watchlist"
 -- PostgreSQL database dump complete
 --
 
-\unrestrict aQhdqHEJqa0bumw9cIkxxF59jeRTMpXSmumaPjl1qbUm0YvuWTjWOlxq22Q0EQ8
+\unrestrict ScMBR8fYIBha141SZxAlUXBf5x6x1wO5mfBRvZfhYMnPdHMvzOAAqULO2iBZVNP
 

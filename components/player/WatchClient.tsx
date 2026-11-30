@@ -83,6 +83,14 @@ export function WatchClient({
           }
         });
     };
+    // Meta episode (thumbnail/deskripsi) paralel — tidak menahan player
+    fetch(`/api/v1/anime/${animeId}/episodes-meta`)
+      .then((r) => (r.ok ? r.json() : { episodeMeta: [] }))
+      .then((d) => {
+        if (!cancelled) setEpisodeMeta(d.episodeMeta ?? []);
+      })
+      .catch(() => {});
+
     tryFetch(0);
     return () => {
       cancelled = true;

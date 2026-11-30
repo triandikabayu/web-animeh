@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { resolveSources } from "@/lib/video-providers";
 import { getAnimeById } from "@/lib/anilist";
-import { anivexaEpisodeMeta } from "@/lib/anivexa";
 
 export const revalidate = 7200;
 
@@ -34,8 +33,7 @@ export async function GET(
     return NextResponse.json({ error: "No sources available" }, { status: 404 });
   }
 
-  // Meta episode (thumbnail + deskripsi) untuk episode list — non-blocking tetap penting
-  const episodeMeta = await anivexaEpisodeMeta(animeId).catch(() => []);
+  // Meta episode dipindah ke endpoint /episodes-meta — tidak menahan response sources
 
   const res = NextResponse.json({
     animeId,
@@ -43,7 +41,6 @@ export async function GET(
     malId,
     title,
     coverImage,
-    episodeMeta,
     sources,
   });
   res.headers.set("Cache-Control", "no-store");
