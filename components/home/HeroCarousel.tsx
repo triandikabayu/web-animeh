@@ -90,9 +90,10 @@ export function HeroCarousel({ slides }: { slides: AniListMedia[] }) {
               </Link>
               <Link
                 href={`/anime/${slides[index].id}`}
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-blue-600 px-6 text-sm font-semibold text-white hover:bg-blue-500"
+                className="group/btn relative inline-flex h-11 items-center gap-2 overflow-hidden rounded-lg border border-accent/60 bg-accent/15 px-6 text-sm font-semibold text-white backdrop-blur transition-all duration-300 hover:bg-accent/30 hover:shadow-[0_8px_30px_rgba(230,57,70,0.35)] active:scale-[0.97]"
               >
                 <Info className="h-4 w-4" /> Detail
+                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover/btn:translate-x-full" />
               </Link>
             </div>
           </div>

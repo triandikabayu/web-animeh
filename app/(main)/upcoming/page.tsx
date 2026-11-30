@@ -12,7 +12,7 @@ export default async function UpcomingPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
       <div className="flex items-center gap-3">
-        <Sparkles className="h-8 w-8 text-blue-400" />
+        <Sparkles className="h-8 w-8 text-accent" />
         <div>
           <h1 className="font-display text-2xl font-extrabold md:text-3xl">Upcoming</h1>
           <p className="text-sm text-fg-muted">Not yet released — add to your watchlist</p>
