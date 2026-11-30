@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict ScMBR8fYIBha141SZxAlUXBf5x6x1wO5mfBRvZfhYMnPdHMvzOAAqULO2iBZVNP
+\restrict mJk7VtaO7UwMQxOASWTujBJ7dh3yYLLJ7lXBXBAuITdeyFyMHtiAcv5c8wZJvVh
 
 -- Dumped from database version 16.15
 -- Dumped by pg_dump version 16.15
@@ -251,6 +251,7 @@ COPY public."User" (id, email, name, "passwordHash", avatar, "createdAt") FROM s
 cmujydwkz0000orwaneghn5fh	x1@t.co	t	$2b$10$abcdefghijklmnopqrstuv	\N	2026-09-27 15:08:13.236
 cmujyfyje0001orwarywd7u6f	uat1790521788@test.com	UAT	$2b$10$F8M0ovIeoR3KznLYJMZAWO9QrgPx7G6uMpVy4Vb0BYPj3mhWlELZ6	\N	2026-09-27 15:09:49.082
 cmur7picn00009miyhqee2eka	gusti6877@gmail.com	PetaniSemangka	$2b$10$BvY5eDYLpM72cvYmvfEoX.Hrlp/0FGoUn6Ehh2sIe5pJid.xAgXDK	\N	2026-10-02 17:03:34.439
+cmx39ger80000y5jo2lq3acwx	acc1796042707@test.co	AccTest	$2b$10$z8zWn2FGLJLfrBJr83OVFunCDA.55Ks6OpbGv.G9QjtFe8TMkvYPm	\N	2026-11-30 12:45:07.893
 \.
 
 
@@ -539,5 +540,5 @@ ALTER TABLE ONLY public."Watchlist"
 -- PostgreSQL database dump complete
 --
 
-\unrestrict ScMBR8fYIBha141SZxAlUXBf5x6x1wO5mfBRvZfhYMnPdHMvzOAAqULO2iBZVNP
+\unrestrict mJk7VtaO7UwMQxOASWTujBJ7dh3yYLLJ7lXBXBAuITdeyFyMHtiAcv5c8wZJvVh
 

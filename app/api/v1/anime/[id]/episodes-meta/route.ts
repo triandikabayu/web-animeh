@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { anivexaEpisodeMeta } from "@/lib/anivexa";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 /** Meta episode (thumbnail TVDB + deskripsi) — endpoint murah untuk episode list */
 export async function GET(

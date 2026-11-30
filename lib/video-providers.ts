@@ -45,25 +45,31 @@ async function resolveAll(
     }
   };
 
-  // Paralel + deadline 25s: provider lambat ditinggalkan (muncul di refresh
-  // berikutnya dari cache-nya sendiri), yang cepat langsung tayang
-  const [hianime, hls, animex] = await Promise.all([
+  // Hianime + Animex paralel (deadline 15s) — cepat, langsung tayang
+  const [hianime, animex] = await Promise.all([
     safe(Promise.race([
       hianimeSources(title || "", episode, refresh),
-      new Promise<null>((res) => setTimeout(() => res(null), 25000)),
-    ])),
-    safe(Promise.race([
-      anivexaSources(anilistId, episode, refresh),
-      new Promise<null>((res) => setTimeout(() => res(null), 25000)),
+      new Promise<null>((res) => setTimeout(() => res(null), 15000)),
     ])),
     safe(Promise.race([
       animexSources(anilistId, title || "", episode),
-      new Promise<null>((res) => setTimeout(() => res(null), 25000)),
+      new Promise<null>((res) => setTimeout(() => res(null), 15000)),
     ])),
   ]);
   if (hianime) sources.push(hianime);
-  if (hls) sources.push(hls);
   if (animex) sources.push(animex);
+
+  // Anivexa: agregasi berat (40–90s utk anime panjang) → background,
+  // hasil di-merge ke cache sehingga fetch berikutnya mendapat server Momiji
+  void safe(anivexaSources(anilistId, episode, refresh)).then(async (r) => {
+    if (!r) return;
+    const key = `sources:${anilistId}:${episode}`;
+    const cur = (await getCache<VideoSource[]>(key)) ?? [];
+    if (cur.some((s) => s.id === r.id)) return;
+    const merged = [r, ...cur];
+    await setCache(key, merged, 7200);
+    await setCache(`${key}:stale`, merged, 6 * 3600);
+  });
 
   // Nama samaran: sembunyikan origin provider dari user
   const ALIASES = ["Sakura", "Momiji", "Kaede", "Tsukasa", "Hinata"];
