@@ -1,14 +1,10 @@
 import dns from "dns";
 import { getCache, setCache } from "./redis";
+import type { VideoSource } from "./video-providers";
+import { signedStreamUrl } from "./stream-sign";
 
 // IPv6 NAT64 di container/VPN sering unreachable — paksa IPv4
 if (typeof dns.setDefaultResultOrder === "function") dns.setDefaultResultOrder("ipv4first");
-import { signedStreamUrl } from "./stream-sign";
-import type { VideoSource } from "./video-providers";
-
-// Port dari ani-cli v5.0 (https://github.com/pystardust/ani-cli) — scraping hianime.at
-// Flow: search → episodes → servers (ZokoAnime hash b64) → embed page →
-//       window.__P blob → XOR "otaku-embed-v1" → JSON { src: .m3u8, subtitles }
 
 const BASE = "https://hianime.at";
 const UA =
@@ -45,82 +41,93 @@ interface HianimeResult {
   subtitles: { lang: string; url: string; label?: string }[];
 }
 
-async function resolveHianimeStream(
-  title: string,
-  episode: number,
-  mode: "sub" | "dub"
-): Promise<HianimeResult | null> {
-  // 1. Search → slug anime
+/** Daftar slug kandidat dari halaman pencarian (max 3 teratas) */
+async function hianimeSearchSlugs(title: string): Promise<string[]> {
   const searchHtml = await fetchText(`${BASE}/search?keyword=${encodeURIComponent(title)}`);
-  const slugMatch = searchHtml
-    .slice(0, searchHtml.indexOf('id="main-sidebar"'))
-    .match(/film-name">\s*<a href="[^"]*\/([^"/]+)"\s+title="[^"]*"/);
-  if (!slugMatch) return null;
-  const slug = slugMatch[1];
+  const cut = searchHtml.indexOf('id="main-sidebar"');
+  const seg = cut > 0 ? searchHtml.slice(0, cut) : searchHtml;
+  const out: string[] = [];
+  const re = /film-name">\s*<a href="[^"]*\/([^"/]+)"\s+title="([^"]*)"/g;
+  for (const m of seg.matchAll(re)) out.push(m[1]);
+  return out;
+}
 
-  // 2. Episode list → numeric animeId + epId per episode (API kembalikan JSON {html})
+/** Episode list → numeric animeId + epId untuk episode target */
+async function hianimeEpisodeId(
+  slug: string,
+  episode: number
+): Promise<{ animeNumId: string; epId: string } | null> {
   const animeNumId = slug.split("-").pop() || "";
   const epRes = await fetchText(`${BASE}/api/theme/episode/list/${animeNumId}`);
   let epHtml = epRes;
   try {
     epHtml = JSON.parse(epRes).html as string;
   } catch {}
-  const epRegex = /data-number="([^"]*)"[^>]*data-id="([0-9]+)"/g;
-  let epId: string | null = null;
-  for (const m of epHtml.matchAll(epRegex)) {
-    if (Number(m[1]) === episode) {
-      epId = m[2];
-      break;
-    }
+  for (const m of epHtml.matchAll(/data-number="([^"]*)"[^>]*data-id="([0-9]+)"/g)) {
+    if (Number(m[1]) === episode) return { animeNumId, epId: m[2] };
   }
-  if (!epId) return null;
+  return null;
+}
 
-  // 3. Servers → ZokoAnime hash (base64 embed URL)
+/** Servers → embed URL ZokoAnime untuk mode sub/dub */
+async function hianimeEmbedUrl(
+  epId: string,
+  mode: "sub" | "dub"
+): Promise<string | null> {
   const serversRes = await fetchText(`${BASE}/api/theme/episode/servers?episodeId=${epId}`);
   let serversHtml = serversRes;
   try {
     serversHtml = JSON.parse(serversRes).html as string;
   } catch {}
-  const serverRegex =
-    /data-type="([^"]*)"[^>]*data-server-name="([^"]*)"[^>]*data-hash="([^"]*)"/g;
-  let embedUrl: string | null = null;
-  for (const m of serversHtml.matchAll(serverRegex)) {
+  for (const m of serversHtml.matchAll(
+    /data-type="([^"]*)"[^>]*data-server-name="([^"]*)"[^>]*data-hash="([^"]*)"/g
+  )) {
     if (m[2] === "ZokoAnime" && m[1] === mode) {
-      embedUrl = Buffer.from(m[3], "base64").toString("utf8");
-      break;
+      return Buffer.from(m[3], "base64").toString("utf8");
     }
   }
-  if (!embedUrl) return null;
+  return null;
+}
 
-  // 4. Embed page → window.__P blob
+/** Embed page → deobfuscate blob → m3u8 + subtitles */
+async function hianimeM3u8(embedUrl: string): Promise<HianimeResult | null> {
   const embedHtml = await fetchText(embedUrl);
   const blobMatch = embedHtml.match(/window\.__P="([^"]*)"/);
   if (!blobMatch) return null;
-
-  // 5. XOR-decode → JSON { src: m3u8, subtitles }
-  let json: { src?: string; subtitles?: { src?: string; lang?: string; label?: string; default?: boolean }[] };
+  let json: { src?: string; subtitles?: { src?: string; lang?: string; label?: string }[] };
   try {
     json = JSON.parse(deobfuscateBlob(blobMatch[1]));
   } catch {
     return null;
   }
   if (!json.src?.includes(".m3u8")) return null;
-
   const referer = new URL(embedUrl).origin + "/";
   const subtitles = (json.subtitles || [])
     .filter((s) => s.src)
-    .map((s) => ({ lang: s.lang || s.label || "en", url: s.src!, label: s.label }))
-    // Track English selalu didahulukan — provider sering salah menandai lang
-    .sort((a, b) => {
-      const aEn = /english/i.test(a.label || a.lang) ? 0 : 1;
-      const bEn = /english/i.test(b.label || b.lang) ? 0 : 1;
-      return aEn - bEn;
-    });
-  if (subtitles[0] && !/english/i.test(subtitles[0].label || "")) {
-    subtitles[0].lang = subtitles[0].lang; // biarkan apa adanya — dipilih manual
-  }
-
+    .map((s) => ({ lang: s.lang || s.label || "en", url: s.src!, label: s.label }));
   return { m3u8: json.src, referer, subtitles };
+}
+
+/** Resolve lengkap satu slug: episode list → servers → embed → m3u8 */
+async function resolveSlug(slug: string, episode: number): Promise<HianimeResult | null> {
+  const ep = await hianimeEpisodeId(slug, episode);
+  if (!ep) return null;
+  const embedUrl = await hianimeEmbedUrl(ep.epId, "sub");
+  if (!embedUrl) return null;
+  return hianimeM3u8(embedUrl);
+}
+
+/** Pilih kandidat slug terbaik (max 3): yang punya episode target menang */
+async function resolveBestCandidate(
+  title: string,
+  episode: number
+): Promise<HianimeResult | null> {
+  const slugs = await hianimeSearchSlugs(title);
+  for (const slug of slugs.slice(0, 3)) {
+    const result = await resolveSlug(slug, episode);
+    if (result) return result;
+  }
+  return null;
 }
 
 /**
@@ -140,9 +147,7 @@ export async function hianimeSources(
     if (cached) return cached;
   }
 
-  const result =
-    (await resolveHianimeStream(title, episode, "sub")) ??
-    (await resolveHianimeStream(title, episode, "dub"));
+  const result = await resolveBestCandidate(title, episode);
   if (!result) return null;
 
   const source: VideoSource = {
