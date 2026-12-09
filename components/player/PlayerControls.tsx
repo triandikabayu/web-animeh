@@ -67,6 +67,25 @@ export function PlayerControls({
   const [visible, setVisible] = useState(true);
   const [menuOpen, setMenuOpen] = useState<"none" | "settings">("none");
   const hideTimer = useRef<ReturnType<typeof setTimeout>>();
+  const isTouchRef = useRef(false);
+
+  // Perangkat sentuh (mobile/tablet): pola interaksi berbeda dari desktop
+  useEffect(() => {
+    isTouchRef.current =
+      window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+  }, []);
+
+  // Auto-hide 3s saat video berjalan; tampil penuh saat pause/menu terbuka
+  useEffect(() => {
+    if (!state.playing) {
+      setVisible(true);
+      return;
+    }
+    const t = setTimeout(() => {
+      if (menuOpen === "none") setVisible(false);
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [state.playing, menuOpen]);
 
   const showControls = () => {
     setVisible(true);
@@ -74,6 +93,16 @@ export function PlayerControls({
     hideTimer.current = setTimeout(() => {
       if (state.playing && menuOpen === "none") setVisible(false);
     }, 3000);
+  };
+
+  // Tap di area video: mobile = toggle UI, desktop = play/pause
+  const handleSurfaceTap = () => {
+    if (isTouchRef.current) {
+      setVisible((v) => !v);
+      clearTimeout(hideTimer.current);
+      if (visible) return;
+    }
+    onTogglePlay();
   };
 
   useEffect(() => () => clearTimeout(hideTimer.current), []);
@@ -87,8 +116,14 @@ export function PlayerControls({
     }
     if (document.fullscreenElement) {
       document.exitFullscreen();
-    } else {
-      containerRef.current?.requestFullscreen();
+      return;
+    }
+    try {
+      await containerRef.current?.requestFullscreen();
+    } catch {
+      // iOS Safari: fullscreen elemen tidak didukung → player native video
+      const video = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+      video?.webkitEnterFullscreen?.();
     }
   };
 
@@ -120,7 +155,7 @@ export function PlayerControls({
       }}
     >
       {/* Click layer for pause/play when controls hidden */}
-      <div className="absolute inset-0" onClick={onTogglePlay} />
+      <div className="absolute inset-0" onClick={handleSurfaceTap} />
 
       {/* Bottom bar */}
       <div
