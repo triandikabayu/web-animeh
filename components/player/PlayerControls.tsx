@@ -95,12 +95,13 @@ export function PlayerControls({
     }, 3000);
   };
 
-  // Tap di area video: mobile = toggle UI, desktop = play/pause
+  // Tap di area video: mobile = toggle UI saja (klik 2x: tampil → sembunyi),
+  // play/pause via tombol di bar. Desktop: klik = play/pause
   const handleSurfaceTap = () => {
     if (isTouchRef.current) {
-      setVisible((v) => !v);
       clearTimeout(hideTimer.current);
-      if (visible) return;
+      setVisible((v) => !v);
+      return;
     }
     onTogglePlay();
   };
@@ -146,7 +147,7 @@ export function PlayerControls({
   return (
     <div
       className={cn(
-        "absolute inset-0 flex flex-col justify-end transition-opacity duration-200",
+        "absolute inset-0 z-20 flex flex-col justify-end transition-opacity duration-200",
         visible || !state.playing ? "opacity-100" : "opacity-0"
       )}
       onMouseMove={showControls}
@@ -154,7 +155,7 @@ export function PlayerControls({
         if (e.target === e.currentTarget) onTogglePlay();
       }}
     >
-      {/* Click layer for pause/play when controls hidden */}
+      {/* Tap layer: mobile = toggle UI, desktop = play/pause */}
       <div className="absolute inset-0" onClick={handleSurfaceTap} />
 
       {/* Bottom bar */}
@@ -214,121 +215,25 @@ export function PlayerControls({
             </span>
           </div>
 
-          <span className="text-xs tabular-nums text-white/80">
+          <span className="hidden text-xs tabular-nums text-white/80 sm:block">
             {formatTime(state.currentTime)} / {formatTime(state.duration)}
           </span>
 
           <div className="ml-auto flex items-center gap-1.5">
             {subtitlesMenu}
             {extraMenu}
-            <div className="relative">
-              <button
-                onClick={() => setMenuOpen((m) => (m === "settings" ? "none" : "settings"))}
-                aria-label="Settings"
-                className={cn("rounded p-1 hover:bg-white/15", menuOpen === "settings" && "bg-white/15")}
-              >
-                <Settings className="h-5 w-5" />
-              </button>
-              {menuOpen === "settings" && (
-                <div className="absolute bottom-full right-0 mb-2 w-52 overflow-hidden rounded-lg border border-white/10 bg-black/95 text-sm shadow-xl">
-                  {/* Brightness */}
-                  {onBrightnessChange && (
-                    <div className="border-b border-white/10 p-2">
-                      <div className="mb-1 flex items-center justify-between">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-white/50">Brightness</p>
-                        <span className="text-xs text-white/70">{Math.round(brightness * 100)}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min={0.25}
-                        max={2}
-                        step={0.05}
-                        value={brightness}
-                        onChange={(e) => onBrightnessChange(Number(e.target.value))}
-                        className="player-range w-full"
-                        aria-label="Brightness"
-                      />
-                    </div>
-                  )}
-                  {/* Quality */}
-                  <div className="border-b border-white/10 p-2">
-                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-white/50">Quality</p>
-                    <div className="flex flex-wrap gap-1">
-                      <button
-                        onClick={() => setLevel(-1)}
-                        className={cn(
-                          "rounded px-2 py-1 text-xs",
-                          currentLevel === -1 ? "bg-accent text-white" : "bg-white/10 hover:bg-white/20"
-                        )}
-                      >
-                        Auto
-                      </button>
-                      {levels.map((l) => (
-                        <button
-                          key={l.index}
-                          onClick={() => setLevel(l.index)}
-                          className={cn(
-                            "rounded px-2 py-1 text-xs",
-                            currentLevel === l.index ? "bg-accent text-white" : "bg-white/10 hover:bg-white/20"
-                          )}
-                        >
-                          {l.label}
-                        </button>
-                      ))}
-                      {levels.length === 0 && (
-                        <span className="text-xs text-white/40">Single quality</span>
-                      )}
-                    </div>
-                  </div>
-                  {/* Volume Boost */}
-                  {onVolumeBoostChange && (
-                    <div className="border-b border-white/10 p-2">
-                      <div className="mb-1 flex items-center justify-between">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-white/50">Volume Boost</p>
-                        {volumeBoost > 1 && (
-                          <span className="text-[10px] font-bold text-yellow-400">⚡{volumeBoost}x</span>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {[1, 2, 3].map((b) => (
-                          <button
-                            key={b}
-                            onClick={() => onVolumeBoostChange(b)}
-                            className={cn(
-                              "rounded px-2 py-1 text-xs",
-                              volumeBoost === b ? "bg-white text-black font-bold" : "bg-white/10 hover:bg-white/20"
-                            )}
-                          >
-                            {b}x
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-{/* Speed */}
-                  <div className="p-2">
-                    <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-white/50">
-                      <Gauge className="h-3 w-3" /> Speed
-                    </p>
-                    <div className="flex flex-wrap gap-1">
-                      {SPEEDS.map((s) => (
-                        <button
-                          key={s}
-                          onClick={() => onSpeedChange(s)}
-                          className={cn(
-                            "rounded px-2 py-1 text-xs",
-                            state.speed === s ? "bg-accent text-white" : "bg-white/10 hover:bg-white/20"
-                          )}
-                        >
-                          {s}x
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-            <button onClick={togglePip} aria-label="Picture in picture" className="rounded p-1 hover:bg-white/15">
+            <button
+              onClick={() => setMenuOpen((m) => (m === "settings" ? "none" : "settings"))}
+              aria-label="Settings"
+              className={cn("rounded p-1 hover:bg-white/15", menuOpen === "settings" && "bg-white/15")}
+            >
+              <Settings className="h-5 w-5" />
+            </button>
+            <button
+              onClick={togglePip}
+              aria-label="Picture in picture"
+              className="hidden rounded p-1 hover:bg-white/15 sm:block"
+            >
               <PictureInPicture2 className="h-5 w-5" />
             </button>
             <button onClick={toggleFullscreen} aria-label="Fullscreen" className="rounded p-1 hover:bg-white/15">
@@ -337,6 +242,127 @@ export function PlayerControls({
           </div>
         </div>
       </div>
+
+      {/* Menu Settings — mobile: overlay penuh dalam player (scrollable);
+          desktop: dropdown anchored di atas bar */}
+      {menuOpen === "settings" && (
+        <div className="absolute inset-0 z-30 flex flex-col overflow-y-auto rounded-xl bg-black/95 text-sm shadow-xl sm:inset-auto sm:bottom-full sm:right-0 sm:mb-2 sm:max-h-[420px] sm:w-52 sm:rounded-lg">
+          <div className="flex items-center justify-between border-b border-white/10 px-3 py-2 sm:hidden">
+            <span className="text-xs font-bold uppercase tracking-wide text-white/60">Settings</span>
+            <button
+              onClick={() => setMenuOpen("none")}
+              className="rounded px-2 text-white/70 hover:text-white"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="flex-1">
+            {/* Brightness */}
+            {onBrightnessChange && (
+              <div className="border-b border-white/10 p-2">
+                <div className="mb-1 flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-white/50">Brightness</p>
+                  <span className="text-xs text-white/70">{Math.round(brightness * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.25}
+                  max={2}
+                  step={0.05}
+                  value={brightness}
+                  onChange={(e) => onBrightnessChange(Number(e.target.value))}
+                  className="player-range w-full"
+                  aria-label="Brightness"
+                />
+              </div>
+            )}
+            {/* Quality */}
+            <div className="border-b border-white/10 p-2">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-white/50">Quality</p>
+              <div className="flex flex-wrap gap-1">
+                <button
+                  onClick={() => setLevel(-1)}
+                  className={cn(
+                    "rounded px-2 py-1 text-xs",
+                    currentLevel === -1 ? "bg-accent text-white" : "bg-white/10 hover:bg-white/20"
+                  )}
+                >
+                  Auto
+                </button>
+                {levels.map((l) => (
+                  <button
+                    key={l.index}
+                    onClick={() => setLevel(l.index)}
+                    className={cn(
+                      "rounded px-2 py-1 text-xs",
+                      currentLevel === l.index ? "bg-accent text-white" : "bg-white/10 hover:bg-white/20"
+                    )}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+                {levels.length === 0 && (
+                  <span className="text-xs text-white/40">Single quality</span>
+                )}
+              </div>
+            </div>
+            {/* Volume Boost */}
+            {onVolumeBoostChange && (
+              <div className="border-b border-white/10 p-2">
+                <div className="mb-1 flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-white/50">Volume Boost</p>
+                  {volumeBoost > 1 && (
+                    <span className="text-[10px] font-bold text-yellow-400">⚡{volumeBoost}x</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {[1, 2, 3].map((b) => (
+                    <button
+                      key={b}
+                      onClick={() => onVolumeBoostChange(b)}
+                      className={cn(
+                        "rounded px-2 py-1 text-xs",
+                        volumeBoost === b ? "bg-white text-black font-bold" : "bg-white/10 hover:bg-white/20"
+                      )}
+                    >
+                      {b}x
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {/* Speed */}
+            <div className="p-2">
+              <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-white/50">
+                <Gauge className="h-3 w-3" /> Speed
+              </p>
+              <div className="flex flex-wrap gap-1">
+                {SPEEDS.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => onSpeedChange(s)}
+                    className={cn(
+                      "rounded px-2 py-1 text-xs",
+                      state.speed === s ? "bg-accent text-white" : "bg-white/10 hover:bg-white/20"
+                    )}
+                  >
+                    {s}x
+                  </button>
+                ))}
+              </div>
+            </div>
+            {/* Tutup — khusus mobile */}
+            <div className="p-2 sm:hidden">
+              <button
+                onClick={() => setMenuOpen("none")}
+                className="w-full rounded bg-white/10 py-2 text-xs font-bold text-white hover:bg-white/20"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

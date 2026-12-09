@@ -40,7 +40,7 @@ export function SubtitleSelector({
         <span className="text-[10px] font-bold">{activeIndex >= 0 ? "CC ON" : "CC"}</span>
       </button>
       {open && (
-        <div className="absolute bottom-full right-0 mb-2 w-40 overflow-hidden rounded-lg border border-white/10 bg-black/95 shadow-xl">
+        <div className="absolute bottom-full right-0 z-30 mb-2 max-h-[220px] w-40 overflow-y-auto rounded-lg border border-white/10 bg-black/95 shadow-xl">
           <button
             onClick={() => {
               onSelect(-1);
