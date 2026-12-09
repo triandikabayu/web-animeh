@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Share2 } from "lucide-react";
+import { Share2, Keyboard, Flag } from "lucide-react";
+import { useWatchlist } from "@/hooks/useWatchlist";
+import { ShortcutsModal } from "@/components/player/ShortcutsModal";
 import type { VideoSource } from "@/lib/video-providers";
 import { VideoPlayer } from "@/components/player/VideoPlayer";
 import { EpisodeNav } from "@/components/player/EpisodeNav";
@@ -49,6 +51,10 @@ export function WatchClient({
   const [sources, setSources] = useState<VideoSource[] | null>(null);
   const [sourceIndex, setSourceIndex] = useState(0);
   const [retryCount, setRetryCount] = useState(0);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const timeRef = useRef(0);
+  const { toggle: toggleWatchlist, isInList } = useWatchlist();
+  const inList = isInList(animeId);
   const [episodeMeta, setEpisodeMeta] = useState<
     { number: number; title?: string | null; description?: string | null; image?: string | null }[]
   >([]);
@@ -102,6 +108,17 @@ export function WatchClient({
     if (saved !== null) setAutoplay(saved === "1");
   }, []);
 
+  // Toggle shortcuts via tombol "?"
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "?" && !/INPUT|TEXTAREA/.test((e.target as HTMLElement)?.tagName || "")) {
+        setShortcutsOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const toggleAutoplay = (v: boolean) => {
     setAutoplay(v);
     localStorage.setItem("anistream_autoplay", v ? "1" : "0");
@@ -149,6 +166,8 @@ export function WatchClient({
               hasNext={episode < episodeCount}
               autoplayNext={autoplay}
               onSwitchEpisode={switchEpisode}
+              timeRef={timeRef}
+              onToggleShortcuts={() => setShortcutsOpen((o) => !o)}
             />
           )}
 
@@ -207,10 +226,36 @@ export function WatchClient({
               <p className="mt-0.5 truncate text-sm font-semibold">
                 Episode {episode} — {animeTitle}
               </p>
-              <div className="mt-1.5 flex items-center gap-3 text-[11px] text-fg-muted">
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-fg-muted">
                 <button onClick={share} className="flex items-center gap-1 hover:text-fg">
-                  <Share2 className="h-3 w-3" /> Share
+                  <Share2 className="h-3 w-3" /> Copy at {Math.floor(timeRef.current / 60)}:{String(timeRef.current % 60).padStart(2, "0")}
                 </button>
+                <button
+                  onClick={() => {
+                    toggleWatchlist({
+                      id: animeId,
+                      title: animeTitle,
+                      coverImage: meta.coverImage,
+                      status: meta.status || undefined,
+                      seasonYear: meta.seasonYear || undefined,
+                    });
+                  }}
+                  className={cn("flex items-center gap-1 hover:text-fg", inList && "text-accent")}
+                >
+                  {inList ? "✓ In My List" : "+ My List"}
+                </button>
+                <button
+                  onClick={() => setShortcutsOpen(true)}
+                  className="flex items-center gap-1 hover:text-fg"
+                >
+                  <Keyboard className="h-3 w-3" /> Shortcuts
+                </button>
+                <a
+                  href={`mailto:contact@anistream.app?subject=Issue: ${encodeURIComponent(animeTitle)} ep ${episode}`}
+                  className="flex items-center gap-1 hover:text-fg"
+                >
+                  <Flag className="h-3 w-3" /> Report
+                </a>
                 <a
                   href={`https://anilist.co/anime/${animeId}`}
                   target="_blank"
@@ -338,6 +383,7 @@ export function WatchClient({
           </aside>
         )}
       </div>
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }
